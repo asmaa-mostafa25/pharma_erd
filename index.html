@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Pharma ERD - Complete v2</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f0f2f5; font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; }
+
+.page-title {
+  text-align: center; padding: 14px;
+  font-size: 15px; font-weight: 700; color: #1a1a2e;
+  background: #fff; border-bottom: 2px solid #c8d0e0;
+}
+.page-subtitle { font-size: 12px; font-weight: 400; color: #4a5568; font-family: Tahoma,Arial; margin-top:3px; }
+
+.canvas-wrap { overflow: auto; width: 100%; }
+
+#erd-canvas {
+  position: relative;
+  width: 2200px; height: 1700px;
+  background: #f0f2f5;
+  background-image:
+    linear-gradient(rgba(180,190,210,0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180,190,210,0.35) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* ── TABLE BASE ── */
+.erd-table {
+  position: absolute;
+  background: #fff;
+  border: 2px solid #2c3e6b;
+  border-radius: 4px;
+  min-width: 215px;
+  box-shadow: 3px 4px 14px rgba(0,0,0,0.16);
+  font-size: 11.5px;
+}
+
+/* ── HEADER ── */
+.tbl-header {
+  color: #fff; font-weight: 700;
+  padding: 6px 10px 5px;
+  display: flex; align-items: center; gap: 7px;
+}
+.tbl-header .icon { font-size: 14px; flex-shrink:0; }
+.tbl-header .names { display:flex; flex-direction:column; }
+.tbl-header .en-name { font-size: 12px; font-weight:700; letter-spacing:.5px; }
+.tbl-header .ar-name { font-size: 10.5px; font-weight:400; opacity:.88; direction:rtl; font-family:Tahoma,Arial; }
+
+/* ── ROWS ── */
+.erd-table table { width:100%; border-collapse:collapse; }
+.erd-table table tr { border-bottom:1px solid #e8ecf5; }
+.erd-table table tr:last-child { border-bottom:none; }
+.erd-table table tr:hover td { background:#f4f6ff; }
+.erd-table table td { padding:3px 7px; vertical-align:middle; white-space:nowrap; }
+
+.row-pk { background:#fffbea; }
+.row-pk td { font-weight:700; }
+.row-fk { background:#fff5f7; }
+.row-base { background:#f8fff8; }
+.row-divider td { padding:0; height:2px; background:#dde3ee; }
+
+/* ── TAGS ── */
+.tag { display:inline-block; font-size:9px; font-weight:700; padding:1px 4px; border-radius:3px; min-width:24px; text-align:center; letter-spacing:.3px; }
+.tag-pk  { background:#f5c518; color:#3a2800; }
+.tag-fk  { background:#ff6b8a; color:#fff; }
+.tag-uq  { background:#27ae60; color:#fff; }
+.tag-idx { background:#7b68ee; color:#fff; }
+.tag-empty { min-width:24px; display:inline-block; }
+
+.col-en { color:#1a1a2e; font-size:11px; font-weight:600; }
+.col-ar { color:#5a6a8a; font-size:10px; direction:rtl; font-family:Tahoma,Arial; }
+.col-type { color:#9aa5b8; font-size:10px; font-style:italic; }
+
+/* ── FOOTER NOTES ── */
+.tbl-footer { padding:4px 9px; font-size:10px; }
+.tbl-footer .ar { direction:rtl; font-family:Tahoma,Arial; font-size:10px; margin-top:1px; }
+.note-constraint { background:#fffbea; border-top:1px dashed #f5c518; color:#856404; }
+.note-constraint .ar { color:#a07000; }
+.note-immutable  { background:#fff0f3; border-top:1px dashed #ff6b8a; color:#c0392b; font-weight:600; }
+.note-immutable .ar { color:#c0392b; }
+.note-info       { background:#f0f7ff; border-top:1px dashed #4a90d9; color:#1a4a8a; }
+.note-info .ar   { color:#1a5080; }
+.note-new        { background:#f0fff4; border-top:1px dashed #27ae60; color:#1a6b35; font-weight:600; }
+.note-new .ar    { color:#1a6b35; }
+
+/* ── COLORS ── */
+.h-blue   {background:#2c3e6b;} .c-blue   {border-color:#2c3e6b;}
+.h-green  {background:#1a6b45;} .c-green  {border-color:#1a6b45;}
+.h-purple {background:#5b2d8e;} .c-purple {border-color:#5b2d8e;}
+.h-pink   {background:#8e2d6b;} .c-pink   {border-color:#8e2d6b;}
+.h-orange {background:#7a3a00;} .c-orange {border-color:#7a3a00;}
+.h-teal   {background:#0d6b6b;} .c-teal   {border-color:#0d6b6b;}
+.h-gold   {background:#7a5c00;} .c-gold   {border-color:#7a5c00;}
+.h-red    {background:#6b1a1a;} .c-red    {border-color:#6b1a1a;}
+.h-gray   {background:#3a3a4a;} .c-gray   {border-color:#3a3a4a;}
+.h-indigo {background:#2d1a6b;} .c-indigo {border-color:#2d1a6b;}
+.h-olive  {background:#4a5a00;} .c-olive  {border-color:#4a5a00;}
+.h-steel  {background:#2a4a6b;} .c-steel  {border-color:#2a4a6b;}
+.h-maroon {background:#6b0a3a;} .c-maroon {border-color:#6b0a3a;}
+.h-slate  {background:#2a3a4a;} .c-slate  {border-color:#2a3a4a;}
+
+/* ── NEW TABLE BADGE ── */
+.new-badge {
+  font-size:8px; background:#27ae60; color:#fff;
+  border-radius:3px; padding:1px 5px; margin-left:auto;
+  font-weight:700; letter-spacing:.5px; flex-shrink:0;
+}
+
+#svg-lines {
+  position:absolute; top:0; left:0;
+  width:2200px; height:1700px;
+  pointer-events:none;
+}
+
+/* ── SECTION LABELS ── */
+.section-label {
+  position:absolute;
+  font-size:10px; font-weight:700; letter-spacing:1.5px;
+  text-transform:uppercase; color:#8a9ab5;
+  font-family:'Segoe UI',Arial;
+  border-bottom: 1px solid #c8d0e0;
+  padding-bottom:3px;
+}
+</style>
+</head>
+<body>
+
+<div class="page-title">
+  ⬡ Pharmaceutical Drug Supply Chain — Entity Relationship Diagram (ERD) — v2.0
+  <div class="page-subtitle">نظام تتبع وحوكمة سلسلة إمداد الأدوية · النسخة الكاملة · 14 جدول</div>
+</div>
+
+<div class="canvas-wrap">
+<div id="erd-canvas">
+<svg id="svg-lines"></svg>
+
+<!-- ════════════════════════════════════════════════
+     ROW 1  —  CORE CHAIN
+     ════════════════════════════════════════════════ -->
+<div class="section-label" style="left:30px;top:10px;">ROW 1 — سلسلة الإمداد الأساسية</div>
+
+<!-- MANUFACTURER -->
+<div class="erd-table c-blue" id="t-manufacturer" style="left:30px;top:32px;min-width:225px;">
+  <div class="tbl-header h-blue"><span class="icon">🏭</span><div class="names"><span class="en-name">Manufacturer</span><span class="ar-name">المصنع</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">ManufacturerId</div><div class="col-ar">رقم المصنع</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td></td><td><div class="col-en">Name</div><div class="col-ar">اسم المصنع</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">LicenseNumber</div><div class="col-ar">رقم الترخيص</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Address</div><div class="col-ar">العنوان</div></td><td class="col-type">TEXT</td></tr>
+    <tr><td></td><td><div class="col-en">IsApproved</div><div class="col-ar">هل معتمد؟</div></td><td class="col-type">BOOL</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">UpdatedAt</div><div class="col-ar">تاريخ آخر تعديل</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">IsDeleted</div><div class="col-ar">محذوف؟ (Soft)</div></td><td class="col-type">BOOL</td></tr>
+  </table>
+</div>
+
+<!-- MEDICINE -->
+<div class="erd-table c-green" id="t-medicine" style="left:325px;top:32px;min-width:235px;">
+  <div class="tbl-header h-green"><span class="icon">💊</span><div class="names"><span class="en-name">Medicine</span><span class="ar-name">الدواء</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">MedicineId</div><div class="col-ar">رقم الدواء</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td></td><td><div class="col-en">Name</div><div class="col-ar">اسم الدواء</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">ActiveIngredient</div><div class="col-ar">المادة الفعالة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">DosageForm</div><div class="col-ar">شكل الجرعة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Strength</div><div class="col-ar">التركيز</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">RegistrationNumber</div><div class="col-ar">رقم تسجيل الدواء</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">ManufacturerId</div><div class="col-ar">رقم المصنع</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">UpdatedAt</div><div class="col-ar">تاريخ آخر تعديل</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">IsDeleted</div><div class="col-ar">محذوف؟ (Soft)</div></td><td class="col-type">BOOL</td></tr>
+  </table>
+</div>
+
+<!-- BATCH -->
+<div class="erd-table c-purple" id="t-batch" style="left:635px;top:32px;min-width:230px;">
+  <div class="tbl-header h-purple"><span class="icon">📦</span><div class="names"><span class="en-name">Batch</span><span class="ar-name">دفعة الإنتاج</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">BatchId</div><div class="col-ar">رقم الدفعة</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">BatchNumber</div><div class="col-ar">كود الدفعة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">ManufactureDate</div><div class="col-ar">تاريخ التصنيع</div></td><td class="col-type">DATE</td></tr>
+    <tr><td></td><td><div class="col-en">ExpiryDate</div><div class="col-ar">تاريخ انتهاء الصلاحية</div></td><td class="col-type">DATE</td></tr>
+    <tr><td></td><td><div class="col-en">TotalQuantity</div><div class="col-ar">إجمالي الكمية</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">MedicineId</div><div class="col-ar">رقم الدواء</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">IsDeleted</div><div class="col-ar">محذوف؟ (Soft)</div></td><td class="col-type">BOOL</td></tr>
+  </table>
+</div>
+
+<!-- MEDICINE UNIT -->
+<div class="erd-table c-pink" id="t-unit" style="left:935px;top:32px;min-width:225px;">
+  <div class="tbl-header h-pink"><span class="icon">🔬</span><div class="names"><span class="en-name">MedicineUnit</span><span class="ar-name">الوحدة الفردية</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">UnitId</div><div class="col-ar">رقم الوحدة</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">SerialNumber</div><div class="col-ar">الرقم التسلسلي</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">QRCode</div><div class="col-ar">كود QR الفريد</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Status</div><div class="col-ar">الحالة</div></td><td class="col-type">ENUM</td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">BatchId</div><div class="col-ar">رقم الدفعة</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+  </table>
+</div>
+
+<!-- USER -->
+<div class="erd-table c-indigo" id="t-user" style="left:1235px;top:32px;min-width:225px;">
+  <div class="tbl-header h-indigo"><span class="icon">👤</span><div class="names"><span class="en-name">User</span><span class="ar-name">المستخدم</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">UserId</div><div class="col-ar">رقم المستخدم</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">Email</div><div class="col-ar">البريد الإلكتروني</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">PasswordHash</div><div class="col-ar">كلمة المرور المشفرة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Role</div><div class="col-ar">الدور / الصلاحية</div></td><td class="col-type">ENUM</td></tr>
+    <tr><td></td><td><div class="col-en">EntityId</div><div class="col-ar">رقم الجهة التابع لها</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">EntityType</div><div class="col-ar">نوع الجهة</div></td><td class="col-type">ENUM</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">IsDeleted</div><div class="col-ar">محذوف؟ (Soft)</div></td><td class="col-type">BOOL</td></tr>
+  </table>
+  <div class="tbl-footer note-info"><div class="ar">EntityId يشاور على مصنع / مستودع / صيدلية حسب EntityType</div></div>
+</div>
+
+<!-- REFRESH TOKEN  ★ NEW ★ -->
+<div class="erd-table c-steel" id="t-refreshtoken" style="left:1235px;top:320px;min-width:225px;">
+  <div class="tbl-header h-steel"><span class="icon">🔑</span><div class="names"><span class="en-name">RefreshToken</span><span class="ar-name">رمز تجديد الجلسة</span></div><span class="new-badge">NEW</span></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">TokenId</div><div class="col-ar">رقم الرمز</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">UserId</div><div class="col-ar">رقم المستخدم</div></td><td class="col-type">INT</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">Token</div><div class="col-ar">قيمة الرمز المشفرة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">ExpiresAt</div><div class="col-ar">تاريخ انتهاء الصلاحية</div></td><td class="col-type">DATETIME</td></tr>
+    <tr><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr><td></td><td><div class="col-en">IsRevoked</div><div class="col-ar">هل تم إلغاؤه؟</div></td><td class="col-type">BOOL</td></tr>
+    <tr><td></td><td><div class="col-en">RevokedAt</div><div class="col-ar">تاريخ الإلغاء</div></td><td class="col-type">DATETIME?</td></tr>
+    <tr><td></td><td><div class="col-en">DeviceInfo</div><div class="col-ar">معلومات الجهاز</div></td><td class="col-type">VARCHAR</td></tr>
+  </table>
+  <div class="tbl-footer note-new"><div class="ar">يُستخدم لتجديد JWT بدون تسجيل دخول جديد</div></div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     ROW 2  —  DISTRIBUTION & TRACKING
+     ════════════════════════════════════════════════ -->
+<div class="section-label" style="left:30px;top:510px;">ROW 2 — التوزيع والتتبع</div>
+
+<!-- WAREHOUSE -->
+<div class="erd-table c-orange" id="t-warehouse" style="left:30px;top:535px;min-width:225px;">
+  <div class="tbl-header h-orange"><span class="icon">🏪</span><div class="names"><span class="en-name">Warehouse</span><span class="ar-name">المستودع</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">WarehouseId</div><div class="col-ar">رقم المستودع</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td></td><td><div class="col-en">Name</div><div class="col-ar">اسم المستودع</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Region</div><div class="col-ar">المنطقة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">LicenseNumber</div><div class="col-ar">رقم الترخيص</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Capacity</div><div class="col-ar">السعة التخزينية</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">UpdatedAt</div><div class="col-ar">تاريخ آخر تعديل</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">IsDeleted</div><div class="col-ar">محذوف؟ (Soft)</div></td><td class="col-type">BOOL</td></tr>
+  </table>
+</div>
+
+<!-- INVENTORY -->
+<div class="erd-table c-gold" id="t-inventory" style="left:325px;top:555px;min-width:240px;">
+  <div class="tbl-header h-gold"><span class="icon">📋</span><div class="names"><span class="en-name">Inventory</span><span class="ar-name">المخزون</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">InventoryId</div><div class="col-ar">رقم سجل المخزون</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">MedicineId</div><div class="col-ar">رقم الدواء</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">NodeId</div><div class="col-ar">رقم الموقع</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">NodeType</div><div class="col-ar">نوع الموقع</div></td><td class="col-type">ENUM</td></tr>
+    <tr><td></td><td><div class="col-en">Quantity</div><div class="col-ar">الكمية المتاحة</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">MinThreshold</div><div class="col-ar">الحد الأدنى للتنبيه</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">UpdatedAt</div><div class="col-ar">آخر تحديث</div></td><td class="col-type">DATETIME</td></tr>
+  </table>
+  <div class="tbl-footer note-constraint">⚠ UNIQUE (MedicineId, NodeId, NodeType)<div class="ar">تركيبة فريدة: دواء + موقع + نوع الموقع</div></div>
+</div>
+
+<!-- TRANSACTION -->
+<div class="erd-table c-red" id="t-transaction" style="left:638px;top:535px;min-width:240px;">
+  <div class="tbl-header h-red"><span class="icon">🔗</span><div class="names"><span class="en-name">Transaction</span><span class="ar-name">سجل حركة الدواء</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">TransactionId</div><div class="col-ar">رقم العملية</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">BatchId</div><div class="col-ar">رقم الدفعة</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">FromNodeId</div><div class="col-ar">رقم جهة الإرسال</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">FromNodeType</div><div class="col-ar">نوع جهة الإرسال</div></td><td class="col-type">ENUM</td></tr>
+    <tr><td></td><td><div class="col-en">ToNodeId</div><div class="col-ar">رقم جهة الاستلام</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">ToNodeType</div><div class="col-ar">نوع جهة الاستلام</div></td><td class="col-type">ENUM</td></tr>
+    <tr><td></td><td><div class="col-en">Quantity</div><div class="col-ar">الكمية المنقولة</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">Timestamp</div><div class="col-ar">وقت وتاريخ العملية</div></td><td class="col-type">DATETIME</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">TransactionHash</div><div class="col-ar">البصمة الرقمية</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">CreatedByUserId</div><div class="col-ar">رقم المستخدم المنفّذ</div></td><td class="col-type">INT</td></tr>
+  </table>
+  <div class="tbl-footer note-immutable">🔒 IMMUTABLE — No UPDATE / DELETE<div class="ar">لا يمكن تعديل أو حذف السجلات نهائياً</div></div>
+</div>
+
+<!-- ALERT -->
+<div class="erd-table c-gray" id="t-alert" style="left:950px;top:535px;min-width:225px;">
+  <div class="tbl-header h-gray"><span class="icon">⚠️</span><div class="names"><span class="en-name">Alert</span><span class="ar-name">التنبيه</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">AlertId</div><div class="col-ar">رقم التنبيه</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td></td><td><div class="col-en">Type</div><div class="col-ar">نوع التنبيه</div></td><td class="col-type">ENUM</td></tr>
+    <tr><td></td><td><div class="col-en">Severity</div><div class="col-ar">درجة الخطورة</div></td><td class="col-type">ENUM</td></tr>
+    <tr><td></td><td><div class="col-en">Message</div><div class="col-ar">نص التنبيه</div></td><td class="col-type">TEXT</td></tr>
+    <tr><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">وقت الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr><td></td><td><div class="col-en">IsResolved</div><div class="col-ar">هل تم الحل؟</div></td><td class="col-type">BOOL</td></tr>
+    <tr><td></td><td><div class="col-en">ResolvedAt</div><div class="col-ar">وقت الحل</div></td><td class="col-type">DATETIME?</td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">TransactionId</div><div class="col-ar">رقم العملية (اختياري)</div></td><td class="col-type">INT?</td></tr>
+  </table>
+  <div class="tbl-footer note-constraint"><div class="ar">TransactionId اختياري — ممكن يكون فاضي</div></div>
+</div>
+
+<!-- PHARMACY -->
+<div class="erd-table c-teal" id="t-pharmacy" style="left:30px;top:870px;min-width:225px;">
+  <div class="tbl-header h-teal"><span class="icon">🏥</span><div class="names"><span class="en-name">Pharmacy</span><span class="ar-name">الصيدلية</span></div></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">PharmacyId</div><div class="col-ar">رقم الصيدلية</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td></td><td><div class="col-en">Name</div><div class="col-ar">اسم الصيدلية</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">SyndicateNumber</div><div class="col-ar">رقم نقابة الصيادلة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Governorate</div><div class="col-ar">المحافظة</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">IsActive</div><div class="col-ar">هل نشطة؟</div></td><td class="col-type">BOOL</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">تاريخ الإنشاء</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">UpdatedAt</div><div class="col-ar">تاريخ آخر تعديل</div></td><td class="col-type">DATETIME</td></tr>
+    <tr class="row-base"><td></td><td><div class="col-en">IsDeleted</div><div class="col-ar">محذوف؟ (Soft)</div></td><td class="col-type">BOOL</td></tr>
+  </table>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     ROW 3  —  NEW TABLES
+     ════════════════════════════════════════════════ -->
+<div class="section-label" style="left:30px;top:1050px;">ROW 3 — الجداول الجديدة ★</div>
+
+<!-- AUDIT LOG  ★ NEW ★ -->
+<div class="erd-table c-maroon" id="t-auditlog" style="left:30px;top:1075px;min-width:235px;">
+  <div class="tbl-header h-maroon"><span class="icon">📜</span><div class="names"><span class="en-name">AuditLog</span><span class="ar-name">سجل التدقيق الإداري</span></div><span class="new-badge">NEW</span></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">LogId</div><div class="col-ar">رقم السجل</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">UserId</div><div class="col-ar">رقم المستخدم</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">Action</div><div class="col-ar">نوع العملية</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">TableName</div><div class="col-ar">اسم الجدول المتأثر</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">RecordId</div><div class="col-ar">رقم السجل المتأثر</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">OldValues</div><div class="col-ar">القيم القديمة</div></td><td class="col-type">JSON</td></tr>
+    <tr><td></td><td><div class="col-en">NewValues</div><div class="col-ar">القيم الجديدة</div></td><td class="col-type">JSON</td></tr>
+    <tr><td></td><td><div class="col-en">IPAddress</div><div class="col-ar">عنوان IP</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">وقت التسجيل</div></td><td class="col-type">DATETIME</td></tr>
+  </table>
+  <div class="tbl-footer note-immutable">🔒 IMMUTABLE — للتدقيق فقط<div class="ar">يسجل كل عملية CRUD إدارية في النظام</div></div>
+</div>
+
+<!-- NOTIFICATION  ★ NEW ★ -->
+<div class="erd-table c-olive" id="t-notification" style="left:340px;top:1075px;min-width:235px;">
+  <div class="tbl-header h-olive"><span class="icon">🔔</span><div class="names"><span class="en-name">Notification</span><span class="ar-name">الإشعار</span></div><span class="new-badge">NEW</span></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">NotificationId</div><div class="col-ar">رقم الإشعار</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">UserId</div><div class="col-ar">رقم المستخدم المستلم</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-fk"><td><span class="tag tag-fk">FK</span></td><td><div class="col-en">AlertId</div><div class="col-ar">رقم التنبيه</div></td><td class="col-type">INT?</td></tr>
+    <tr><td></td><td><div class="col-en">Title</div><div class="col-ar">عنوان الإشعار</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">Body</div><div class="col-ar">نص الإشعار</div></td><td class="col-type">TEXT</td></tr>
+    <tr><td></td><td><div class="col-en">IsRead</div><div class="col-ar">هل قُرئ؟</div></td><td class="col-type">BOOL</td></tr>
+    <tr><td></td><td><div class="col-en">ReadAt</div><div class="col-ar">وقت القراءة</div></td><td class="col-type">DATETIME?</td></tr>
+    <tr><td></td><td><div class="col-en">CreatedAt</div><div class="col-ar">وقت الإرسال</div></td><td class="col-type">DATETIME</td></tr>
+  </table>
+  <div class="tbl-footer note-new"><div class="ar">يربط الـ Alert بالمستخدم اللي المفروض يشوفه</div></div>
+</div>
+
+<!-- LOOKUP VALUE  ★ NEW ★ -->
+<div class="erd-table c-slate" id="t-lookup" style="left:650px;top:1075px;min-width:235px;">
+  <div class="tbl-header h-slate"><span class="icon">📑</span><div class="names"><span class="en-name">LookupValue</span><span class="ar-name">جدول القيم الثابتة</span></div><span class="new-badge">NEW</span></div>
+  <table>
+    <tr class="row-pk"><td><span class="tag tag-pk">PK</span></td><td><div class="col-en">LookupId</div><div class="col-ar">رقم القيمة</div></td><td class="col-type">INT</td></tr>
+    <tr class="row-divider"><td colspan="3"></td></tr>
+    <tr><td><span class="tag tag-idx">IDX</span></td><td><div class="col-en">Category</div><div class="col-ar">التصنيف</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td><span class="tag tag-uq">UQ</span></td><td><div class="col-en">Code</div><div class="col-ar">الكود</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">NameAr</div><div class="col-ar">الاسم بالعربي</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">NameEn</div><div class="col-ar">الاسم بالإنجليزي</div></td><td class="col-type">VARCHAR</td></tr>
+    <tr><td></td><td><div class="col-en">SortOrder</div><div class="col-ar">ترتيب العرض</div></td><td class="col-type">INT</td></tr>
+    <tr><td></td><td><div class="col-en">IsActive</div><div class="col-ar">نشط؟</div></td><td class="col-type">BOOL</td></tr>
+  </table>
+  <div class="tbl-footer note-new">
+    ⚠ UNIQUE (Category, Code)
+    <div class="ar">بيخزن: NodeType / Role / Severity / AlertType / UnitStatus بدل ENUM</div>
+  </div>
+</div>
+
+</div><!-- end canvas -->
+</div><!-- end wrap -->
+
+<!-- LEGEND -->
+<div style="display:flex;align-items:center;gap:18px;padding:11px 20px;background:#fff;border-top:1px solid #dde2ee;font-size:11px;flex-wrap:wrap;">
+  <strong style="color:#1a1a2e;">LEGEND:</strong>
+  <span><span class="tag tag-pk">PK</span> المفتاح الأساسي</span>
+  <span><span class="tag tag-fk">FK</span> مفتاح أجنبي</span>
+  <span><span class="tag tag-uq">UQ</span> قيمة فريدة</span>
+  <span><span class="tag tag-idx">IDX</span> Index</span>
+  <span style="background:#f8fff8;border:1px solid #27ae60;padding:1px 6px;border-radius:3px;color:#1a6b35;font-size:10px;">صف أخضر فاتح = BaseEntity (CreatedAt, UpdatedAt, IsDeleted)</span>
+  <span style="background:#fffbea;border:1px solid #f5c518;padding:1px 6px;border-radius:3px;color:#856404;font-size:10px;">صف أصفر = PK</span>
+  <span style="background:#fff5f7;border:1px solid #ff6b8a;padding:1px 6px;border-radius:3px;color:#c0392b;font-size:10px;">صف وردي = FK</span>
+  <span><span class="new-badge">NEW</span> جداول جديدة مضافة</span>
+  <span style="display:flex;align-items:center;gap:3px;"><svg width="40" height="14"><line x1="2" y1="7" x2="30" y2="7" stroke="#2c3e6b" stroke-width="2"/><text x="36" y="11" font-size="12" fill="#2c3e6b" font-weight="700">∞</text></svg>علاقة كتير</span>
+  <span style="display:flex;align-items:center;gap:3px;"><svg width="35" height="14"><line x1="2" y1="7" x2="28" y2="7" stroke="#2c3e6b" stroke-width="2"/><text x="31" y="11" font-size="12" fill="#2c3e6b" font-weight="700">1</text></svg>واحد</span>
+  <span style="color:#7a869a;margin-left:auto;font-style:italic;font-family:Tahoma,Arial;">v2.0 — 14 جدول — نظام حوكمة وتتبع سلسلة إمداد الأدوية الوطني</span>
+</div>
+
+<script>
+function getBox(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const canvas = document.getElementById('erd-canvas');
+  const cr = canvas.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  return {
+    left: r.left-cr.left, right: r.right-cr.left,
+    top: r.top-cr.top,   bottom: r.bottom-cr.top,
+    cx: r.left-cr.left+r.width/2, cy: r.top-cr.top+r.height/2
+  };
+}
+function my(b){ return (b.top+b.bottom)/2; }
+function mx(b){ return (b.left+b.right)/2; }
+
+const svg = document.getElementById('svg-lines');
+
+function line(x1,y1,x2,y2,col,l1,l2){
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  const midx = (x1+x2)/2;
+  p.setAttribute('d',`M${x1} ${y1} L${midx} ${y1} L${midx} ${y2} L${x2} ${y2}`);
+  p.setAttribute('stroke',col||'#2c3e6b');
+  p.setAttribute('stroke-width','2');
+  p.setAttribute('fill','none');
+  g.appendChild(p);
+
+  [[x1,y1,l1,x1<=x2?-13:13],[x2,y2,l2,x2>=x1?13:-13]].forEach(([x,y,lbl,ox])=>{
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('r','4');
+    c.setAttribute('fill',col||'#2c3e6b'); g.appendChild(c);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x+ox); t.setAttribute('y',y-5);
+    t.setAttribute('font-size','14'); t.setAttribute('font-weight','700');
+    t.setAttribute('fill',col||'#2c3e6b'); t.setAttribute('text-anchor','middle');
+    t.textContent=lbl; g.appendChild(t);
+  });
+  svg.appendChild(g);
+}
+
+function vline(x1,y1,x2,y2,col,l1,l2){
+  // vertical first then horizontal
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  const midy = (y1+y2)/2;
+  p.setAttribute('d',`M${x1} ${y1} L${x1} ${midy} L${x2} ${midy} L${x2} ${y2}`);
+  p.setAttribute('stroke',col||'#2c3e6b');
+  p.setAttribute('stroke-width','2'); p.setAttribute('fill','none');
+  g.appendChild(p);
+  [[x1,y1,l1,-16],[x2,y2,l2,16]].forEach(([x,y,lbl,ox])=>{
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('r','4');
+    c.setAttribute('fill',col||'#2c3e6b'); g.appendChild(c);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x+ox); t.setAttribute('y',y-4);
+    t.setAttribute('font-size','14'); t.setAttribute('font-weight','700');
+    t.setAttribute('fill',col||'#2c3e6b'); t.setAttribute('text-anchor','middle');
+    t.textContent=lbl; g.appendChild(t);
+  });
+  svg.appendChild(g);
+}
+
+function drawLines(){
+  svg.innerHTML='';
+  const id = s => getBox('t-'+s);
+  const b = {};
+  ['manufacturer','medicine','batch','unit','user','refreshtoken',
+   'warehouse','inventory','transaction','alert','pharmacy',
+   'auditlog','notification','lookup'].forEach(s=>{ b[s]=id(s); });
+
+  // ROW 1 horizontal chain
+  line(b.manufacturer.right, my(b.manufacturer), b.medicine.left,    my(b.medicine),    '#2c3e6b','1','∞');
+  line(b.medicine.right,     my(b.medicine),     b.batch.left,       my(b.batch),       '#1a6b45','1','∞');
+  line(b.batch.right,        my(b.batch),        b.unit.left,        my(b.unit),        '#5b2d8e','1','∞');
+
+  // User → RefreshToken
+  vline(mx(b.user), b.user.bottom, mx(b.refreshtoken), b.refreshtoken.top, '#2d1a6b','1','∞');
+
+  // Batch → Transaction (vertical)
+  vline(mx(b.batch), b.batch.bottom, mx(b.transaction), b.transaction.top, '#6b1a1a','1','∞');
+
+  // Medicine → Inventory (vertical)
+  vline(mx(b.medicine), b.medicine.bottom, mx(b.inventory), b.inventory.top, '#7a5c00','1','∞');
+
+  // Warehouse → Inventory
+  line(b.warehouse.right, my(b.warehouse), b.inventory.left, my(b.inventory), '#7a3a00','1','∞');
+
+  // Pharmacy → Inventory (pharmacy is below warehouse, connect right to inventory left)
+  line(b.pharmacy.right, my(b.pharmacy), b.inventory.left, my(b.inventory)+40, '#0d6b6b','1','∞');
+
+  // Transaction → Alert
+  line(b.transaction.right, my(b.transaction), b.alert.left, my(b.alert), '#3a3a4a','1','∞');
+
+  // User → AuditLog (vertical from user bottom to auditlog)
+  vline(mx(b.user)-60, b.user.bottom, mx(b.auditlog), b.auditlog.top, '#6b0a3a','1','∞');
+
+  // User → Notification
+  vline(mx(b.user)+20, b.user.bottom, mx(b.notification), b.notification.top, '#4a5a00','1','∞');
+
+  // Alert → Notification
+  vline(mx(b.alert), b.alert.bottom, mx(b.notification)+30, b.notification.top, '#3a3a4a','1','∞');
+}
+
+window.addEventListener('load', ()=>setTimeout(drawLines,180));
+window.addEventListener('resize', drawLines);
+</script>
+</body>
+</html>
